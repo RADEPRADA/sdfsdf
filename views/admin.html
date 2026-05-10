@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель | Нежинский карьер</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-dark: #0a0a0a;
+            --primary-black: #000000;
+            --primary-gray: #1a1a1a;
+            --accent-green: #1e4a2f;
+            --accent-green-light: #2c5e3f;
+            --accent-green-bright: #3c9c6e;
+            --text-light: #e0e0e0;
+            --text-gray: #b0b0b0;
+            --border-color: #2c2c2c;
+            --warning: #ff9800;
+            --danger: #f44336;
+            --success: #4caf50;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: var(--primary-black);
+            color: var(--text-light);
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        
+        /* Header - такой же как на главной */
+        header {
+            background: var(--primary-dark);
+            border-bottom: 1px solid var(--accent-green);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            flex-wrap: wrap;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent-green-bright);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        
+        .logo:hover {
+            color: var(--accent-green);
+        }
+        
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 20px;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .nav-links li a {
+            color: var(--text-light);
+            text-decoration: none;
+            transition: color 0.3s;
+            font-weight: 500;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .nav-links li a:hover {
+            color: var(--accent-green-bright);
+        }
+        
+        .user-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--accent-green-bright);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .user-name {
+            color: var(--accent-green-bright);
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        .btn-small {
+            background: var(--accent-green);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        
+        .btn-small:hover {
+            background: var(--accent-green-bright);
+            transform: translateY(-2px);
+        }
+        
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        main {
+            min-height: calc(100vh - 200px);
+            padding: 30px 0 60px;
+        }
+        
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 30px;
+            border-left: 4px solid var(--accent-green-bright);
+            padding-left: 20px;
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--accent-green-bright);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .stat-card {
+            background: var(--primary-gray);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            transition: transform 0.3s;
+            text-align: center;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-green-bright);
+        }
+        
+        .stat-card i {
+            font-size: 2rem;
+            color: var(--accent-green-bright);
+            margin-bottom: 10px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .stat-label {
+            color: var(--text-gray);
+            margin-top: 5px;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .chart-container {
+            background: var(--primary-gray);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .chart-container h3 {
+            margin-bottom: 20px;
+            color: var(--text-light);
+        }
+        
+        canvas { max-height: 300px; }
+        
+        .admin-tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+        }
+        
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 8px;
+            color: var(--text-gray);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn:hover {
+            background: var(--primary-gray);
+            color: var(--accent-green-bright);
+        }
+        
+        .tab-btn.active {
+            background: var(--accent-green);
+            color: white;
+        }
+        
+        .admin-table {
+            width: 100%;
+            background: var(--primary-gray);
+            border-radius: 12px;
+            overflow-x: auto;
+            display: block;
+            border: 1px solid var(--border-color);
+        }
+        
+        .admin-table table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+        
+        .admin-table th {
+            background: var(--primary-dark);
+            padding: 15px;
+            text-align: left;
+            color: var(--accent-green-bright);
+            border-bottom: 1px solid var(--accent-green);
+        }
+        
+        .admin-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-gray);
+        }
+        
+        .admin-table tr:hover {
+            background: rgba(60, 156, 110, 0.05);
+        }
+        
+        .btn {
+            background: var(--accent-green);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+        
+        .btn:hover {
+            background: var(--accent-green-bright);
+            transform: translateY(-2px);
+        }
+        
+        .action-btn {
+            background: transparent;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .action-btn.delete {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .status-select {
+            background: var(--primary-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            padding: 6px 10px;
+            color: var(--text-light);
+            cursor: pointer;
+        }
+        
+        .rating-stars {
+            color: #ffc107;
+            letter-spacing: 2px;
+        }
+        
+        .review-comment {
+            max-width: 300px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .review-comment:hover {
+            white-space: normal;
+            cursor: pointer;
+            background: var(--primary-dark);
+            position: absolute;
+            z-index: 100;
+            padding: 10px;
+            border-radius: 8px;
+            max-width: 400px;
+        }
+        
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            background: var(--primary-dark);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-gray);
+        }
+        
+        .filter-btn.active {
+            background: var(--accent-green);
+            color: white;
+        }
+        
+        footer {
+            background: var(--primary-dark);
+            padding: 25px 0;
+            text-align: center;
+            border-top: 1px solid var(--accent-green);
+            margin-top: 60px;
+        }
+        
+        footer p {
+            color: var(--text-gray);
+            margin: 5px 0;
+            font-size: 0.8rem;
+        }
+        
+        @media (max-width: 850px) {
+            .nav-links {
+                gap: 12px;
+            }
+            .nav-links li a {
+                font-size: 0.85rem;
+            }
+            .logo {
+                font-size: 1.2rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+                width: 100%;
+                flex-direction: column;
+                align-items: center;
+                padding: 20px 0;
+                gap: 15px;
+            }
+            .nav-links.active {
+                display: flex;
+            }
+            .menu-toggle {
+                display: block;
+            }
+            .user-section {
+                margin-top: 10px;
+                width: 100%;
+                justify-content: center;
+            }
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            .admin-table table {
+                min-width: 600px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .tab-btn span {
+                display: none;
+            }
+            .tab-btn i {
+                margin: 0;
+            }
+            .tab-btn {
+                padding: 10px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="container">
+            <a href="/" class="logo">Нежинский карьер</a>
+            <ul class="nav-links">
+                <li><a href="/">Главная</a></li>
+                <li><a href="/schedule">О компании</a></li>
+                <li><a href="/movies-page">Каталог</a></li>
+                <li><a href="/reviews-page">Отзывы</a></li>
+                <li><a href="/request">Заявка</a></li>
+                <li><a href="/profile">Профиль</a></li>
+                <li><a href="/admin">Админ</a></li>
+            </ul>
+            <div class="user-section">
+                <div id="userDisplay" style="display: none;" class="user-info">
+                    <img id="userAvatar" class="user-avatar" src="" alt="avatar">
+                    <span class="user-name" id="username"></span>
+                </div>
+                <a href="#" class="btn-small" id="logoutBtn">Выход</a>
+            </div>
+            <button class="menu-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </nav>
+    </header>
+
+    <main>
+        <div class="container">
+            <h1><i class="fas fa-shield-alt"></i> Административная панель</h1>
+            
+            <div class="admin-tabs">
+                <button class="tab-btn" onclick="showSection('dashboard')">
+                    <i class="fas fa-chart-line"></i> <span>Дашборд</span>
+                </button>
+                <button class="tab-btn" onclick="showSection('requests')">
+                    <i class="fas fa-clipboard-list"></i> <span>Заявки</span>
+                </button>
+                <button class="tab-btn active" onclick="showSection('reviews')">
+                    <i class="fas fa-star"></i> <span>Отзывы</span>
+                </button>
+                <button class="tab-btn" onclick="showSection('users')">
+                    <i class="fas fa-users"></i> <span>Пользователи</span>
+                </button>
+                <button class="tab-btn" onclick="showSection('materials')">
+                    <i class="fas fa-cube"></i> <span>Материалы</span>
+                </button>
+            </div>
+
+            <!-- ДАШБОРД -->
+            <div id="dashboardSection" class="admin-section" style="display: none;">
+                <div class="stats-grid">
+                    <div class="stat-card"><i class="fas fa-users"></i><div class="stat-value" id="totalUsers">0</div><div class="stat-label">Пользователей</div></div>
+                    <div class="stat-card"><i class="fas fa-clipboard-list"></i><div class="stat-value" id="totalRequests">0</div><div class="stat-label">Заявок</div></div>
+                    <div class="stat-card"><i class="fas fa-star"></i><div class="stat-value" id="totalReviews">0</div><div class="stat-label">Отзывов</div></div>
+                    <div class="stat-card"><i class="fas fa-chart-line"></i><div class="stat-value" id="avgRating">0</div><div class="stat-label">Ср. рейтинг</div></div>
+                </div>
+                <div class="charts-grid">
+                    <div class="chart-container"><h3>Заявки по месяцам</h3><canvas id="requestsChart"></canvas></div>
+                    <div class="chart-container"><h3>Популярные материалы</h3><canvas id="materialsChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- ЗАЯВКИ -->
+            <div id="requestsSection" class="admin-section" style="display: none;">
+                <h2><i class="fas fa-clipboard-list"></i> Управление заявками</h2>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" onclick="filterRequests('all')">Все</button>
+                    <button class="filter-btn" onclick="filterRequests('active')">Активные</button>
+                    <button class="filter-btn" onclick="filterRequests('working')">В работе</button>
+                    <button class="filter-btn" onclick="filterRequests('closed')">Закрытые</button>
+                </div>
+                <div class="admin-table">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>Телефон</th><th>Мессенджер</th><th>Контакт</th><th>Материал</th><th>Объем</th><th>Сумма</th><th>Статус</th><th>Дата</th><th>Действия</th></tr>
+                        </thead>
+                        <tbody id="requestsTable"><tr><td colspan="10">Загрузка...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ОТЗЫВЫ -->
+            <div id="reviewsSection" class="admin-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+                    <h2><i class="fas fa-star"></i> Все отзывы клиентов</h2>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" onclick="filterReviews('all')">Все отзывы</button>
+                        <button class="filter-btn" onclick="filterReviews('high')">Высокие (4-5⭐)</button>
+                        <button class="filter-btn" onclick="filterReviews('low')">Низкие (1-3⭐)</button>
+                    </div>
+                </div>
+                
+                <div class="admin-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Пользователь</th>
+                                <th>Аватар</th>
+                                <th>Материал</th>
+                                <th>Оценка</th>
+                                <th>Комментарий</th>
+                                <th>Дата</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reviewsTable">
+                            <tr><td colspan="8" style="text-align: center;">Загрузка отзывов...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="stats-grid" style="margin-top: 30px;">
+                    <div class="stat-card"><i class="fas fa-star"></i><div class="stat-value" id="avgRatingCard">0</div><div class="stat-label">Средняя оценка</div></div>
+                    <div class="stat-card"><i class="fas fa-smile"></i><div class="stat-value" id="positiveCount">0</div><div class="stat-label">Положительных (4-5⭐)</div></div>
+                    <div class="stat-card"><i class="fas fa-frown"></i><div class="stat-value" id="negativeCount">0</div><div class="stat-label">Отрицательных (1-3⭐)</div></div>
+                </div>
+            </div>
+
+            <!-- ПОЛЬЗОВАТЕЛИ -->
+            <div id="usersSection" class="admin-section" style="display: none;">
+                <h2><i class="fas fa-users"></i> Управление пользователями</h2>
+                <div class="admin-table">
+                    <table>
+                        <thead><tr><th>ID</th><th>Имя</th><th>Email</th><th>Роль</th><th>Аватар</th><th>Регистрация</th><th>Действия</th></tr></thead>
+                        <tbody id="usersTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- МАТЕРИАЛЫ -->
+            <div id="materialsSection" class="admin-section" style="display: none;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                    <h2><i class="fas fa-cube"></i> Управление материалами</h2>
+                    <button class="btn" onclick="openAddMaterialModal()"><i class="fas fa-plus"></i> Добавить материал</button>
+                </div>
+                <div class="admin-table">
+                    <table>
+                        <thead><tr><th>ID</th><th>Название</th><th>Фракция</th><th>Тип</th><th>Цена (₽/т)</th><th>Действия</th></tr></thead>
+                        <tbody id="materialsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Модальное окно -->
+    <div id="addMaterialModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: var(--primary-gray); border-radius: 12px; padding: 30px; max-width: 500px; width: 90%;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                <h3>Добавить материал</h3>
+                <button onclick="closeModal()" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer;">&times;</button>
+            </div>
+            <form id="addMaterialForm">
+                <div style="margin-bottom: 15px;"><label>Название</label><input type="text" id="materialName" required style="width:100%; padding:10px; background:#0a0a0a; border:1px solid #2c2c2c; border-radius:5px; color:white;"></div>
+                <div style="margin-bottom: 15px;"><label>Фракция</label><input type="text" id="materialFraction" style="width:100%; padding:10px; background:#0a0a0a; border:1px solid #2c2c2c; border-radius:5px; color:white;"></div>
+                <div style="margin-bottom: 15px;"><label>Тип</label><select id="materialType" style="width:100%; padding:10px; background:#0a0a0a; border:1px solid #2c2c2c; border-radius:5px; color:white;"><option>ПГС</option><option>Щебень</option><option>Песок</option><option>Глина</option></select></div>
+                <div style="margin-bottom: 15px;"><label>Цена (₽/т)</label><input type="number" id="materialPrice" required style="width:100%; padding:10px; background:#0a0a0a; border:1px solid #2c2c2c; border-radius:5px; color:white;"></div>
+                <button type="submit" class="btn">Добавить</button>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>© 2026 Нежинский карьер — добыча и реализация нерудных материалов. Все права защищены.</p>
+            <p>Контактный отдел сбыта: +7 (969) 331-78-90 | Адрес карьера: Нерудный проезд, 1</p>
+        </div>
+    </footer>
+
+    <script>
+        let allReviews = [];
+        let currentReviewFilter = 'all';
+        let currentRequestFilter = 'all';
+        let requestsChart, materialsChart;
+
+        async function checkAdmin() {
+            try {
+                const response = await fetch('/api/user');
+                const data = await response.json();
+                if (!data.user || data.user.role !== 'admin') {
+                    window.location.href = '/';
+                    return;
+                }
+                document.getElementById('username').textContent = data.user.username;
+                document.getElementById('userDisplay').style.display = 'flex';
+                
+                // Аватар в шапке
+                const avatarImg = document.getElementById('userAvatar');
+                if (data.user.avatar_url && data.user.avatar_url !== 'null') {
+                    avatarImg.src = data.user.avatar_url;
+                } else {
+                    avatarImg.src = `https://ui-avatars.com/api/?background=1e4a2f&color=fff&name=${encodeURIComponent(data.user.username)}`;
+                }
+                
+                await loadReviews();
+                await loadDashboard();
+            } catch (error) {
+                console.error('Ошибка:', error);
+                window.location.href = '/';
+            }
+        }
+
+        function showSection(sectionName) {
+            document.querySelectorAll('.admin-section').forEach(section => {
+                section.style.display = 'none';
+            });
+            document.getElementById(`${sectionName}Section`).style.display = 'block';
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            if (event && event.target) {
+                event.target.closest('.tab-btn').classList.add('active');
+            }
+            
+            if (sectionName === 'dashboard') loadDashboard();
+            if (sectionName === 'requests') loadRequests();
+            if (sectionName === 'reviews') loadReviews();
+            if (sectionName === 'users') loadUsers();
+            if (sectionName === 'materials') loadMaterials();
+        }
+
+        // ДАШБОРД
+        async function loadDashboard() {
+            try {
+                const [usersRes, requestsRes, reviewsRes] = await Promise.all([
+                    fetch('/api/admin/users'),
+                    fetch('/api/requests?status=all'),
+                    fetch('/reviews')
+                ]);
+                const users = await usersRes.json();
+                const requests = await requestsRes.json();
+                const reviews = await reviewsRes.json();
+                
+                document.getElementById('totalUsers').textContent = users.length || 0;
+                document.getElementById('totalRequests').textContent = requests.length || 0;
+                document.getElementById('totalReviews').textContent = reviews.length || 0;
+                const avg = reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : 0;
+                document.getElementById('avgRating').textContent = avg;
+                
+                // График заявок
+                const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+                const byMonth = new Array(12).fill(0);
+                requests.forEach(r => { if(r.created_at) byMonth[new Date(r.created_at).getMonth()]++; });
+                if(requestsChart) requestsChart.destroy();
+                const ctx = document.getElementById('requestsChart');
+                if(ctx) {
+                    requestsChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: { labels: months, datasets: [{ label: 'Заявки', data: byMonth, backgroundColor: '#3c9c6e' }] }
+                    });
+                }
+                
+                // График материалов
+                const matCount = {};
+                requests.forEach(r => { if(r.material_name) matCount[r.material_name] = (matCount[r.material_name] || 0) + 1; });
+                const top = Object.entries(matCount).slice(0,5);
+                if(materialsChart) materialsChart.destroy();
+                const ctx2 = document.getElementById('materialsChart');
+                if(ctx2 && top.length) {
+                    materialsChart = new Chart(ctx2, {
+                        type: 'pie',
+                        data: { labels: top.map(t=>t[0]), datasets: [{ data: top.map(t=>t[1]), backgroundColor: ['#3c9c6e','#2c5e3f','#1e4a2f','#4caf50','#8bc34a'] }] }
+                    });
+                }
+            } catch(e) { console.error('Dashboard error:', e); }
+        }
+
+        // ОТЗЫВЫ
+        async function loadReviews() {
+            const tbody = document.getElementById('reviewsTable');
+            
+            try {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">Загрузка...</td></tr>';
+                
+                const response = await fetch('/reviews');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('Получены отзывы:', data);
+                
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">Нет отзывов</td></tr>';
+                    return;
+                }
+                
+                allReviews = data;
+                displayReviews();
+                updateReviewStats();
+                
+            } catch (error) {
+                console.error('Ошибка загрузки отзывов:', error);
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #f44336;">Ошибка загрузки отзывов: ' + error.message + '</td></tr>';
+            }
+        }
+
+        function displayReviews() {
+            let filtered = [...allReviews];
+            if (currentReviewFilter === 'high') filtered = filtered.filter(r => r.rating >= 4);
+            if (currentReviewFilter === 'low') filtered = filtered.filter(r => r.rating <= 3);
+            
+            const tbody = document.getElementById('reviewsTable');
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">Нет отзывов</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = filtered.map(r => {
+                let avatarUrl = r.avatar_url;
+                if (!avatarUrl || avatarUrl === 'null' || avatarUrl === '') {
+                    avatarUrl = `https://ui-avatars.com/api/?background=1e4a2f&color=fff&name=${encodeURIComponent(r.username || 'User')}`;
+                }
+                
+                return `
+                    <tr>
+                        <td>${r.id}</td>
+                        <td><strong>${escapeHtml(r.username)}</strong></td>
+                        <td><img src="${avatarUrl}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;" onerror="this.src='https://ui-avatars.com/api/?background=1e4a2f&color=fff&name=${encodeURIComponent(r.username)}'"></td>
+                        <td>${escapeHtml(r.movie_title || 'Материал')}</td>
+                        <td class="rating-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)} (${r.rating}/5)</td>
+                        <td class="review-comment" title="${escapeHtml(r.comment || '')}">${escapeHtml(r.comment || 'Без комментария')}</td>
+                        <td>${new Date(r.created_at).toLocaleDateString('ru-RU')}</td>
+                        <td><button class="action-btn delete" onclick="deleteReview(${r.id})"><i class="fas fa-trash"></i> Удалить</button></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateReviewStats() {
+            const positive = allReviews.filter(r => r.rating >= 4).length;
+            const negative = allReviews.filter(r => r.rating <= 3).length;
+            const avg = allReviews.length ? (allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length).toFixed(1) : 0;
+            document.getElementById('avgRatingCard').textContent = avg;
+            document.getElementById('positiveCount').textContent = positive;
+            document.getElementById('negativeCount').textContent = negative;
+        }
+
+        function filterReviews(type) {
+            currentReviewFilter = type;
+            const btns = document.querySelectorAll('#reviewsSection .filter-btn');
+            btns.forEach(btn => btn.classList.remove('active'));
+            if (event && event.target) event.target.classList.add('active');
+            displayReviews();
+        }
+
+        async function deleteReview(id) {
+            if (!confirm('Удалить этот отзыв?')) return;
+            try {
+                const res = await fetch(`/api/admin/reviews/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    alert('Отзыв удален');
+                    loadReviews();
+                    loadDashboard();
+                } else {
+                    alert('Ошибка удаления');
+                }
+            } catch(e) { alert('Ошибка: ' + e.message); }
+        }
+
+        // ЗАЯВКИ
+        async function loadRequests() {
+            try {
+                const res = await fetch(`/api/requests?status=${currentRequestFilter}`);
+                const data = await res.json();
+                const tbody = document.getElementById('requestsTable');
+                if (!data.length) { tbody.innerHTML = '<tr><td colspan="10">Нет заявок</td></tr>'; return; }
+                tbody.innerHTML = data.map(r => `
+                    <tr>
+                        <td>${r.id}</td><td>${escapeHtml(r.phone)}</td><td>${r.messenger}</td><td>${escapeHtml(r.messenger_contact)}</td>
+                        <td>${escapeHtml(r.material_name)}</td><td>${r.volume} т</td><td>${(r.volume * (r.material_price || 850)).toLocaleString()} ₽</td>
+                        <td><select class="status-select" onchange="updateRequestStatus(${r.id}, this.value)">
+                            <option value="active" ${r.status === 'active' ? 'selected' : ''}>🟢 Активная</option>
+                            <option value="working" ${r.status === 'working' ? 'selected' : ''}>🟡 В работе</option>
+                            <option value="closed" ${r.status === 'closed' ? 'selected' : ''}>⚫ Закрыта</option>
+                        </select></td>
+                        <td>${new Date(r.created_at).toLocaleDateString()}</td>
+                        <td><button class="action-btn delete" onclick="deleteRequest(${r.id})"><i class="fas fa-trash"></i></button></td>
+                    </tr>
+                `).join('');
+            } catch(e) { console.error(e); }
+        }
+        
+        async function updateRequestStatus(id, status) {
+            await fetch(`/api/requests/${id}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
+            loadRequests(); loadDashboard();
+        }
+        
+        async function deleteRequest(id) { 
+            if(confirm('Удалить заявку?')){ 
+                await fetch(`/api/requests/${id}`, { method: 'DELETE' }); 
+                loadRequests(); 
+                loadDashboard(); 
+            } 
+        }
+        
+        function filterRequests(status) { 
+            currentRequestFilter = status; 
+            loadRequests(); 
+        }
+
+        // ПОЛЬЗОВАТЕЛИ
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/admin/users');
+                const users = await res.json();
+                document.getElementById('usersTable').innerHTML = users.map(u => `
+                    <tr>
+                        <td>${u.id}</td><td>${escapeHtml(u.username)}</td><td>${escapeHtml(u.email)}</td>
+                        <td><select onchange="updateUserRole(${u.id}, this.value)">
+                            <option value="user" ${u.role === 'user' ? 'selected' : ''}>Пользователь</option>
+                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Админ</option>
+                        </select></td>
+                        <td><img src="${u.avatar_url || 'https://ui-avatars.com/api/?background=1e4a2f&color=fff&name=' + encodeURIComponent(u.username)}" style="width: 40px; height: 40px; border-radius: 50%;"></td>
+                        <td>${new Date(u.created_at).toLocaleDateString()}</td>
+                        <td><button class="action-btn delete" onclick="deleteUser(${u.id})"><i class="fas fa-trash"></i></button></td>
+                    </tr>
+                `).join('');
+            } catch(e) { console.error(e); }
+        }
+        
+        async function updateUserRole(id, role) { 
+            await fetch(`/api/admin/users/${id}/role`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role }) }); 
+            alert('Роль обновлена'); 
+        }
+        
+        async function deleteUser(id) { 
+            if(confirm('Удалить пользователя?')){ 
+                await fetch(`/api/admin/users/${id}`, { method: 'DELETE' }); 
+                loadUsers(); 
+                loadDashboard(); 
+            } 
+        }
+
+        // МАТЕРИАЛЫ
+        async function loadMaterials() {
+            try {
+                const res = await fetch('/movies');
+                const materials = await res.json();
+                document.getElementById('materialsTable').innerHTML = materials.map(m => `
+                    <tr>
+                        <td>${m.id}</td>
+                        <td>${escapeHtml(m.title)}</td>
+                        <td>${m.release_year || '-'}</td>
+                        <td>${m.genre_name || '-'}</td>
+                        <td><input type="number" id="price-${m.id}" value="${m.duration_minutes || 850}" style="width: 100px; background: var(--primary-dark); border: 1px solid var(--border-color); color: white; padding: 5px; border-radius: 5px;"></td>
+                        <td><button class="action-btn" style="background:#ff9800; color:white; padding:5px 12px;" onclick="updatePrice(${m.id})"><i class="fas fa-save"></i> Сохранить</button></td>
+                    </tr>
+                `).join('');
+            } catch(e) { console.error(e); }
+        }
+        
+        async function updatePrice(id) {
+            const newPrice = document.getElementById(`price-${id}`).value;
+            await fetch(`/api/movies/${id}/price`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ price: parseInt(newPrice) })
+            });
+            alert('Цена обновлена');
+        }
+
+        function openAddMaterialModal() { document.getElementById('addMaterialModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('addMaterialModal').style.display = 'none'; }
+        
+        document.getElementById('addMaterialForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await fetch('/api/movies', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: document.getElementById('materialName').value,
+                    release_year: document.getElementById('materialFraction').value,
+                    genre_id: { 'ПГС':1, 'Щебень':2, 'Песок':3, 'Глина':4 }[document.getElementById('materialType').value] || 1,
+                    duration_minutes: parseInt(document.getElementById('materialPrice').value),
+                    description: `Материал: ${document.getElementById('materialName').value}`
+                })
+            });
+            alert('Материал добавлен');
+            closeModal();
+            loadMaterials();
+        });
+
+        document.getElementById('logoutBtn')?.addEventListener('click', async (e) => {
+            e.preventDefault();
+            await fetch('/logout');
+            window.location.href = '/';
+        });
+
+        document.querySelector('.menu-toggle')?.addEventListener('click', () => {
+            document.querySelector('.nav-links').classList.toggle('active');
+        });
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        document.addEventListener('DOMContentLoaded', checkAdmin);
+        
+        window.showSection = showSection;
+        window.filterRequests = filterRequests;
+        window.filterReviews = filterReviews;
+        window.updateRequestStatus = updateRequestStatus;
+        window.deleteRequest = deleteRequest;
+        window.deleteReview = deleteReview;
+        window.updateUserRole = updateUserRole;
+        window.deleteUser = deleteUser;
+        window.updatePrice = updatePrice;
+        window.openAddMaterialModal = openAddMaterialModal;
+        window.closeModal = closeModal;
+    </script>
+</body>
+</html>
